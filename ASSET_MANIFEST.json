@@ -1,0 +1,29 @@
+{
+  "source": "source-character-atlas.png",
+  "source_mode": "RGBA",
+  "source_dimensions": [
+    1536,
+    1024
+  ],
+  "extraction": "Connected-component isolation using source alpha channel; no colour-key removal.",
+  "animations": {
+    "jesse_idle": 4,
+    "jesse_run": 7,
+    "jesse_jump": 4,
+    "jesse_cast": 6,
+    "jesse_slash": 6,
+    "officer_walk": 4,
+    "officer_idle": 4,
+    "officer_attack": 4,
+    "officer_defeat": 3,
+    "kobold_walk": 4,
+    "kobold_idle": 4,
+    "kobold_attack": 4,
+    "kobold_defeat": 3,
+    "beholder_float": 4,
+    "beholder_charge": 4,
+    "beholder_beam": 4,
+    "beholder_defeat": 2
+  },
+  "total_frame_files": 71
+}
