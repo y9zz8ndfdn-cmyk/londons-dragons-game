@@ -1,0 +1,1 @@
+Upload every file in this folder together into your GitHub Pages jesse-test folder. index.html expects all PNG files alongside it. Transparent PNGs are individual animation frames; london-scene.png is the background.

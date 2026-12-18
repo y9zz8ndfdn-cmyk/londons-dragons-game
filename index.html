@@ -5,17 +5,18 @@
 </style></head><body><main class="shell"><div class="top"><span>London's Dragons</span><span>Chapter 01 · A Scene in the City</span></div><div class="game"><canvas id="game" width="960" height="540" aria-label="Jesse's London adventure"></canvas><div class="hud"><div class="plate"><div class="small">Jesse · Mage of Turnings</div><div id="hp" class="hearts">♥ ♥ ♥ ♥ ♥</div></div><div class="plate" style="text-align:right"><div class="small">Street encounters</div><div id="score">000000</div></div></div><div id="bossbar" class="bossbar"><div class="small">THE EYE BENEATH THE CITY</div><div class="track"><div id="bossfill" class="fill"></div></div></div><div id="overlay" class="overlay"><div class="card"><div class="eyebrow">A LONDON'S DRAGONS MINI DEMO</div><h1>THE LAST TURN</h1><p>Rain gathers over the old streets. A corrupted officer blocks the way, and something hungry stirs beneath the pavement.</p><p><b>Jesse</b> writes reality with his notebook and Ruby Blade.</p><button id="start">ENTER THE STREET</button><p class="small">MOVE: WASD / ARROWS · JUMP: SPACE · NOTEBOOK: J · RUBY BLADE: K</p></div></div></div><div class="controls"><div class="touch"><button data-key="left">◀</button><button data-key="right">▶</button><button data-key="jump">JUMP</button><button data-key="cast">✧</button><button data-key="blade">RUBY</button></div><div class="hint">Move · jump · write magic · slash with the Ruby Blade<br>Touch controls or keyboard</div></div><div class="footer">A small playable scene · best experienced in landscape</div></main>
 <script>
 (()=>{'use strict';const c=document.getElementById('game'),g=c.getContext('2d'),W=960,H=540;g.imageSmoothingEnabled=false;
-const load=(src)=>{const i=new Image();i.src=src;return i};const bg=load('london-scene.png'),sheet=load('enemy-character-sprite-sheet.png');
-// Carefully bounded animation cells from the transparent sprite atlas.
-const frames={
- jesseIdle:[{x:0,y:0,w:150,h:220},{x:150,y:0,w:150,h:220},{x:300,y:0,w:150,h:220}],
- jesseRun:[{x:450,y:0,w:150,h:220},{x:600,y:0,w:150,h:220},{x:750,y:0,w:150,h:220},{x:900,y:0,w:150,h:220},{x:1050,y:0,w:150,h:220},{x:1200,y:0,w:150,h:220},{x:1350,y:0,w:186,h:220}],
- jesseCast:[{x:0,y:220,w:170,h:180},{x:170,y:220,w:170,h:180}],
- jesseBlade:[{x:340,y:220,w:170,h:180},{x:510,y:220,w:170,h:180},{x:680,y:220,w:170,h:180},{x:850,y:220,w:170,h:180}],
- cop:[{x:0,y:390,w:153,h:170},{x:153,y:390,w:153,h:170},{x:306,y:390,w:153,h:170},{x:459,y:390,w:153,h:170},{x:612,y:390,w:153,h:170},{x:765,y:390,w:153,h:170}],
- kobold:[{x:0,y:550,w:170,h:130},{x:170,y:550,w:170,h:130},{x:340,y:550,w:170,h:130},{x:510,y:550,w:170,h:130},{x:680,y:550,w:170,h:130},{x:850,y:550,w:170,h:130}],
- beholder:[{x:0,y:825,w:384,h:199},{x:384,y:825,w:384,h:199},{x:768,y:825,w:384,h:199},{x:1152,y:825,w:384,h:199}]
+const load=(src)=>{const i=new Image();i.src=src;return i};
+const bg=load('london-scene.png');
+const frameFiles={
+ jesseIdle:['jesse_idle_01.png','jesse_idle_02.png'],
+ jesseRun:['jesse_run_01.png','jesse_run_02.png','jesse_run_03.png','jesse_run_04.png','jesse_run_05.png','jesse_run_06.png','jesse_run_07.png','jesse_run_08.png'],
+ jesseCast:['jesse_action_01.png','jesse_action_02.png','jesse_action_03.png'],
+ jesseBlade:['jesse_action_04.png','jesse_action_05.png','jesse_action_06.png','jesse_action_07.png','jesse_action_08.png','jesse_action_09.png'],
+ cop:['officer_01.png','officer_02.png','officer_03.png','officer_04.png','officer_05.png','officer_06.png','officer_07.png','officer_08.png','officer_09.png'],
+ kobold:['kobold_01.png','kobold_02.png','kobold_03.png','kobold_04.png','kobold_05.png','kobold_06.png','kobold_07.png','kobold_08.png','kobold_09.png'],
+ beholder:['beholder_01.png','beholder_02.png','beholder_03.png','beholder_04.png']
 };
+const frames={};for(const [key,files] of Object.entries(frameFiles))frames[key]=files.map(load);
 const keys={},touch={};let mode='title',last=0,clock=0,scroll=0,score=0,hp=5,spawn=80,defeated=0,boss=null,shake=0,particles=[],shots=[],enemies=[];
 const player={x:210,y:405,vx:0,vy:0,ground:true,face:1,act:'idle',actT:0,inv:0};
 function keyName(e){let k=e.key.toLowerCase();if(['arrowleft','arrowright','arrowup','arrowdown',' '].includes(k))e.preventDefault();keys[k]=e.type==='keydown'}window.addEventListener('keydown',keyName);window.addEventListener('keyup',keyName);
@@ -25,8 +26,8 @@ function puff(x,y,col,n=12){for(let i=0;i<n;i++)particles.push({x,y,vx:(Math.ran
 function fire(blade=false){if(player.actT>0)return;player.act=blade?'blade':'cast';player.actT=blade?24:18;const x=player.x+player.face*44,y=player.y-78;if(blade){puff(x,y,'#ff4d83',14);shots.push({x,y,vx:player.face*9,life:18,blade:true})}else{puff(x,y,'#ff8ab8',12);shots.push({x,y,vx:player.face*7,life:90,blade:false})}}
 function spawnEnemy(){const type=(defeated%3===1)?'kobold':'cop';enemies.push({type,x:1010,y:405,hp:type==='cop'?3:2,t:Math.random()*10,attack:55+Math.random()*70,flash:0});}
 function damage(){if(player.inv>0)return;hp--;player.inv=80;shake=9;puff(player.x,player.y-50,'#ff547c',18);document.getElementById('hp').textContent='♥ '.repeat(Math.max(0,hp))||'—';if(hp<=0)mode='over'}
-function rect(x,y,w,h,col){g.fillStyle=col;g.fillRect(x,y,w,h)}function drawFrame(name,idx,x,y,w,h,flip=false,alpha=1){if(!sheet.complete||!sheet.naturalWidth)return;const f=frames[name][idx%frames[name].length];g.save();g.globalAlpha=alpha;if(flip){g.translate(x+w,y);g.scale(-1,1);g.drawImage(sheet,f.x,f.y,f.w,f.h,0,0,w,h)}else g.drawImage(sheet,f.x,f.y,f.w,f.h,x,y,w,h);g.restore()}
-function background(){if(bg.complete&&bg.naturalWidth){const scale=Math.max(H/bg.height,W/bg.width),dw=bg.width*scale,dh=bg.height*scale;const sx=(scroll*.25)%(dw-W);g.drawImage(bg,Math.max(0,sx/scale),0,Math.min(bg.width,W/scale),bg.height,0,0,W,H);if(dw>W){g.globalAlpha=.5;g.drawImage(bg,0,0,bg.width,bg.height,W-sx,0,W,H);g.globalAlpha=1}}else{rect(0,0,W,H,'#201a32')}
+function rect(x,y,w,h,col){g.fillStyle=col;g.fillRect(x,y,w,h)}function drawFrame(name,idx,x,y,w,h,flip=false,alpha=1){const img=frames[name]?.[idx%frames[name].length];if(!img||!img.complete||!img.naturalWidth)return;const s=Math.min(w/img.naturalWidth,h/img.naturalHeight),dw=img.naturalWidth*s,dh=img.naturalHeight*s,dx=x+(w-dw)/2,dy=y+(h-dh);g.save();g.globalAlpha=alpha;if(flip){g.translate(dx+dw,dy);g.scale(-1,1);g.drawImage(img,0,0,dw,dh)}else g.drawImage(img,dx,dy,dw,dh);g.restore()}
+function background(){if(bg.complete&&bg.naturalWidth>0&&bg.naturalHeight>0){const scale=Math.max(H/bg.naturalHeight,W/bg.naturalWidth),sw=W/scale,sh=H/scale;const maxX=Math.max(0,bg.naturalWidth-sw);const sx=maxX?((scroll*.12)%(maxX+1)):0;g.drawImage(bg,sx,0,sw,sh,0,0,W,H)}else{rect(0,0,W,H,'#201a32')}
 // Foreground puddle shimmer and drifting rain.
 for(let i=0;i<34;i++){const x=((i*43-scroll*1.7)%(W+30)+W+30)%(W+30),y=(i*71+clock*4)%(H-75);g.globalAlpha=.25;rect(x,y,1,9,'#b7c8e9')}g.globalAlpha=1;for(let i=0;i<15;i++){const x=((i*91-scroll*1.25)%(W+100)+W+100)%(W+100);g.globalAlpha=.22;rect(x,474+(i%3)*12,38+(i%4)*12,2,'#b6b8df')}g.globalAlpha=1;}
 function update(dt){clock+=dt;const left=pressed('arrowleft','a','left'),right=pressed('arrowright','d','right');if(mode!=='play')return;player.vx=(right?1:0)-(left?1:0);if(player.vx)player.face=Math.sign(player.vx);player.x=Math.max(90,Math.min(850,player.x+player.vx*3.1*dt));if(pressed(' ','arrowup','w','jump')&&player.ground){player.vy=-10;player.ground=false}if(!player.ground){player.vy+=.48*dt;player.y+=player.vy*dt;if(player.y>=405){player.y=405;player.vy=0;player.ground=true}}
@@ -40,7 +41,7 @@ if(!boss&&defeated>=5){boss={x:790,y:340,hp:90,max:90,t:0,attack:60};enemies=[];
 for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=.08*dt;p.life-=dt}particles=particles.filter(p=>p.life>0);document.getElementById('score').textContent=String(score).padStart(6,'0');if(boss)document.getElementById('bossfill').style.width=(boss.hp/boss.max*100)+'%';}
 function draw(){g.save();if(shake>0){g.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake*=.83}background();
 // Enemies: actual multi-pose transparent atlas frames.
-for(const e of enemies){const run=Math.floor(e.t/8);drawFrame(e.type==='cop'?'cop':'kobold',run,e.x-48,e.y-130,e.type==='cop'?88:82,e.type==='cop'?130:95,true);if(e.hp<3){rect(e.x-25,e.y-138,50,4,'#24172c');rect(e.x-25,e.y-138,50*e.hp/3,4,'#e66b83')}}
+for(const e of enemies){const run=Math.floor(e.t/7);drawFrame(e.type==='cop'?'cop':'kobold',run,e.x-48,e.y-130,e.type==='cop'?88:82,e.type==='cop'?130:95,true);if(e.hp<3){rect(e.x-25,e.y-138,50,4,'#24172c');rect(e.x-25,e.y-138,50*e.hp/3,4,'#e66b83')}}
 if(boss){const bi=Math.floor(boss.t/12)%frames.beholder.length;drawFrame('beholder',bi,boss.x-120,boss.y-175,240,150,true);g.globalAlpha=.35;g.fillStyle='#d65cce';g.beginPath();g.ellipse(boss.x,boss.y-10,90+Math.sin(clock*.08)*7,12,0,0,Math.PI*2);g.fill();g.globalAlpha=1;}
 // Jesse's pose changes with movement and attacks; frame animation drives gait and gestures.
 let pose='jesseIdle',fi=Math.floor(clock/9);if(player.act==='cast')pose='jesseCast';else if(player.act==='blade')pose='jesseBlade';else if(!player.ground)pose='jesseRun';else if(Math.abs(player.vx)>.1)pose='jesseRun';if(player.inv<=0||Math.floor(player.inv/5)%2===0)drawFrame(pose,fi,player.x-50,player.y-154,100,154,player.face<0);
