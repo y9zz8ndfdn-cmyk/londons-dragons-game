@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#111426"><title>London's Dragons: The Last Turn</title>
+<style>
+:root{color-scheme:dark;--gold:#f0d17b;--ink:#111426;--panel:#1c223a;--edge:#77674f}*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:radial-gradient(ellipse at top,#28304b,#0b0e1b 72%);color:#f6ead0;font-family:Georgia,serif}body{display:flex;justify-content:center;align-items:flex-start;padding:clamp(8px,2vw,24px);overflow-x:hidden}.cabinet{width:min(100%,1040px);margin:auto}.mast{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 9px;color:#b9bfd1;font:11px ui-monospace,monospace;letter-spacing:.12em}.mast strong{color:var(--gold)}.screen-shell{position:relative;border:5px solid #625d65;border-radius:10px;padding:5px;background:#080b16;box-shadow:0 0 0 2px #1b2136,0 18px 60px #000a}.screen-shell:before{content:"";position:absolute;inset:4px;border:1px solid #bda56e;pointer-events:none;z-index:2;opacity:.6}canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#10162a;image-rendering:pixelated;touch-action:none}.screen-hud{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;background:#171b30;border-top:2px solid #5b4e48;color:#f3dfac;font:11px ui-monospace,monospace}.hud-health{color:#f06d75;letter-spacing:2px}.below{display:grid;grid-template-columns:1fr auto;gap:10px;margin-top:12px;align-items:start}.help,.controls{border:1px solid #4e536a;background:#171d32;border-radius:8px;padding:11px}.help{font:11px/1.5 ui-monospace,monospace;color:#aeb8cd}.help strong{color:#f1d17c}.controls{display:grid;grid-template-columns:repeat(3,46px);gap:5px;touch-action:none}.controls button,.menu-btn{border:1px solid #86785c;border-radius:6px;background:linear-gradient(#3a4564,#202a43);color:#fff;min-height:42px;font:bold 15px ui-monospace,monospace;box-shadow:inset 0 1px #a6a6a4;touch-action:none;user-select:none}.controls button:active,.menu-btn:active{transform:translateY(1px);filter:brightness(1.4)}.controls .blank{visibility:hidden}.controls .fire{background:linear-gradient(#a44d55,#642c42)}.controls .power{background:linear-gradient(#7653a1,#3e315e)}.controls .jump{background:linear-gradient(#487b8e,#254454)}.footer{margin-top:9px;text-align:center;color:#78839c;font:10px ui-monospace,monospace;letter-spacing:.08em}.rotate{display:none}@media(max-width:700px){body{padding:7px}.mast{font-size:9px}.screen-shell{border-width:3px;padding:3px}.below{grid-template-columns:1fr;gap:7px}.help{text-align:center}.controls{grid-template-columns:repeat(3,1fr);width:100%;padding:7px}.controls button{min-height:43px}.footer{font-size:8px}}@media(orientation:portrait) and (max-width:700px){.mast{margin-bottom:5px}.screen-shell{max-width:100%}.help{font-size:10px}}
+</style></head>
+<body><main class="cabinet">
+<div class="mast"><span><strong>WYVERN GATE SOFTWARE</strong> · 1994</span><span>SUPER UNDERLON ENTERTAINMENT SYSTEM</span></div>
+<div class="screen-shell"><canvas id="game" width="480" height="270" aria-label="London's Dragons retro side-scrolling action game"></canvas><div class="screen-hud"><span id="stage">TITLE SCREEN</span><span id="score">SCORE 000000</span><span class="hud-health" id="health">♥ ♥ ♥</span></div></div>
+<div class="below"><div class="help"><strong>KEYBOARD</strong> &nbsp;← → MOVE &nbsp;↑ / SPACE JUMP &nbsp;↓ CROUCH<br><strong>Z</strong> FIRE &nbsp; <strong>X</strong> SPECIAL &nbsp; <strong>P</strong> PAUSE<br>On mobile, use the on-screen controls. Best played in landscape.</div><div class="controls" aria-label="Touch controls"><button class="blank">·</button><button data-key="up">▲</button><button class="blank">·</button><button data-key="left">◀</button><button data-key="down">▼</button><button data-key="right">▶</button><button class="jump" data-key="jump">JUMP</button><button class="fire" data-key="fire">FIRE</button><button class="power" data-key="special">★</button></div></div>
+<div class="footer">LONDON'S DRAGONS · THE LAST TURN · ONE CITY. FIVE HEROES. TWO FORMS OF EVIL.</div>
+</main>
+<script>
+(()=>{'use strict';
+const canvas=document.getElementById('game'),g=canvas.getContext('2d'),W=480,H=270;
+g.imageSmoothingEnabled=false;
+const $=id=>document.getElementById(id),keys=Object.create(null);
+const artFiles=['jesse','cassie','gorwin','ivy','theodore'];
+const artImages=artFiles.map(n=>{const im=new Image();im.src='assets/'+n+'.png';return im;});
+const titleArt=new Image();titleArt.src='assets/title-concept.png';
+const heroes=[
+ {name:'JESSE',title:'MAGE OF TURNINGS',portrait:'📓',coat:'#e8e8e2',trim:'#c83d59',hair:'#d7b66d',shot:'ruby',special:'POETIC INCANTATION',speed:3.0,hp:3,desc:'Tall, lean and blonde. The Ruby Blade rides in its back scabbard; spells are written into his notebook with a special fountain pen.'},
+ {name:'CASSANDRA',title:'THE SOPHISTICATED ROGUE',portrait:'🕶️',coat:'#f1eee5',trim:'#171923',hair:'#e4c47b',shot:'dagger',special:'SIPHONING VENOM',speed:3.55,hp:3,desc:'A polished London mum in a designer white mac and oversized sunglasses. The black Dagger of Siphoning and poison are her tools.'},
+ {name:'GORWIN',title:'UNDERLONIAN CITY DRUID',portrait:'🏮',coat:'#536b43',trim:'#d2b36d',hair:'#e3d5b5',shot:'thorn',special:'OWLBEAR / COCKATRICE FORM',speed:2.65,hp:4,desc:'An Underlonian druid drawing power from the city itself. His Victorian lamp-staff channels urban magic; his famous forms are owlbear and cockatrice.'},
+ {name:'IVY',title:'MAGE OF JOURNEYS',portrait:'🚲',coat:'#3977b9',trim:'#4c7d42',hair:'#49302b',shot:'portal',special:'COSMIC CLOAK',speed:3.25,hp:3,desc:'A young brunette with a bob and blue T-shirt. Rides the Cosmic Cycle and wields a forest-green handkerchief that can become an immense protective cloak.'},
+ {name:'THEODORE',title:'THE HOODED INVENTOR',portrait:'🧤',coat:'#554b3d',trim:'#d3a45e',hair:'#292832',shot:'tech',special:'GAUNTLET OVERDRIVE',speed:2.8,hp:3,desc:'A big pocketed hooded coat, scarf over his face and a powerful arcane gauntlet. Tanooki is never far away.'}
+];
+let mode='title',selected=0,player=null,bullets=[],enemies=[],enemyBullets=[],particles=[],boss=null,bossPhase=0,score=0,lives=3,frame=0,scroll=0,progress=0,spawnTimer=0,shake=0,pausedFrom='play',last=0,high=Number(localStorage.getItem('ld_highscore')||0),soundOn=true,audio=null,cutscene=0;
+const rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function sound(freq=440,dur=.07,wave='square',vol=.035){if(!soundOn)return;try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();let o=audio.createOscillator(),v=audio.createGain();o.type=wave;o.frequency.value=freq;v.gain.setValueAtTime(vol,audio.currentTime);v.gain.exponentialRampToValueAtTime(.001,audio.currentTime+dur);o.connect(v);v.connect(audio.destination);o.start();o.stop(audio.currentTime+dur)}catch(e){}}
+function rect(x,y,w,h,c){g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)}
+function line(x,y,X,Y,c){g.strokeStyle=c;g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.stroke()}
+function text(t,x,y,size=9,col='#fff',align='left'){g.font=`bold ${size}px monospace`;g.textAlign=align;g.fillStyle=col;g.fillText(t,x,y)}
+function panel(x,y,w,h){rect(x+2,y+3,w,h,'#070a14');rect(x,y,w,h,'#26223a');rect(x+2,y+2,w-4,h-4,'#11182c');rect(x+3,y+3,w-6,1,'#bca46f');rect(x+3,y+h-4,w-6,1,'#77644f')}
+function updateHud(){ $('stage').textContent=boss?(bossPhase===1?'BOSS: SIEGMUND WARBURG':'BOSS: THE WHITE DRAGON'):(mode==='play'?'LONDON · '+Math.min(100,Math.floor(progress/10))+'%':mode.toUpperCase());$('score').textContent='SCORE '+String(score).padStart(6,'0');$('health').textContent='♥ '.repeat(lives)+'  '+(player?'●'.repeat(Math.max(0,player.hp)):''); }
+function selectHero(i){selected=(i+heroes.length)%heroes.length;sound(350+selected*75,.05);}
+function startGame(){const h=heroes[selected];player={x:42,y:177,w:25,h:39,hp:h.hp,maxHp:h.hp,vy:0,onGround:true,crouch:false,inv:100,cooldown:0,fireCooldown:0,anim:0,face:1};lives=3;score=0;frame=0;scroll=0;progress=0;bullets=[];enemies=[];enemyBullets=[];particles=[];boss=null;bossPhase=0;spawnTimer=65;mode='play';cutscene=0;updateHud();sound(620,.1);}
+function spawn(type){let y=rand(170,183);enemies.push({type,x:500,y,w:type==='kobold'?24:30,h:35,hp:type==='kobold'?2:5,fire:rand(60,130),vy:rand(-.4,.4),anim:0});}
+function burst(x,y,color,n=10){for(let i=0;i<n;i++)particles.push({x,y,vx:rand(-2.8,2.8),vy:rand(-3,2),life:rand(12,30),color,size:Math.random()<.3?4:2});}
+function fire(){if(!player||player.fireCooldown>0)return;player.fireCooldown=11;let h=heroes[selected],x=player.x+23,y=player.y+17;
+ if(h.shot==='dagger'){for(let a=-1;a<=1;a++)bullets.push({x,y:y+a*5,vx:7.2,vy:a*.35,damage:1,color:'#c6b5ff',type:'dagger',life:75})}
+ else if(h.shot==='ruby')bullets.push({x,y,vx:7.3,vy:0,damage:2,color:'#ff638b',type:'wave',life:75});
+ else if(h.shot==='thorn')bullets.push({x,y,vx:6.3,vy:0,damage:2,color:'#8ad66b',type:'thorn',life:75});
+ else if(h.shot==='portal')bullets.push({x,y,vx:5.8,vy:rand(-.35,.35),damage:2,color:'#c18aff',type:'orb',life:75});
+ else bullets.push({x,y,vx:7.8,vy:0,damage:2,color:'#ffce73',type:'bolt',life:75});sound(240+selected*60,.035,'square',.018);
+}
+function special(){if(!player||player.cooldown>0)return;player.cooldown=240;let h=heroes[selected];sound(130,.22,'sawtooth',.05);burst(player.x+16,player.y+18,h.coat,28);
+ if(h.shot==='ruby'){for(let i=-4;i<=4;i++)bullets.push({x:player.x+24,y:player.y+17,vx:7,vy:i*.6,damage:4,color:'#ff628a',type:'wave',life:75})}
+ if(h.shot==='dagger'){for(let i=0;i<12;i++)bullets.push({x:player.x+24,y:player.y+17,vx:6.8,vy:(i-5.5)*.7,damage:3,color:'#bda7ff',type:'dagger',life:75})}
+ if(h.shot==='thorn'){for(let e of enemies){e.hp-=6;burst(e.x,e.y,'#a9b9cf',15)}if(boss)boss.hp-=8;for(let i=0;i<12;i++)particles.push({x:rand(0,W),y:rand(135,205),vx:rand(-1,1),vy:-rand(1,3),life:40,color:i%2?'#a9b9cf':'#e2bd78',size:5});text('OWLBEAR / COCKATRICE!',240,83,10,'#e8d39b','center')}
+ if(h.shot==='portal'){for(let e of enemies){e.hp-=5;burst(e.x,e.y,'#c18aff',12)}if(boss)boss.hp-=7;}
+ if(h.shot==='tech'){for(let i=0;i<10;i++)bullets.push({x:player.x+24,y:player.y+17,vx:7,vy:(i-4.5)*.45,damage:4,color:'#ffe18a',type:'bolt',life:80})}
+}
+function hurt(){if(player.inv>0)return;player.hp--;player.inv=100;shake=6;sound(95,.18,'sawtooth',.055);burst(player.x+10,player.y+15,'#f36b7c',15);if(player.hp<=0){lives--;if(lives<=0){finish(false);return}player.hp=player.maxHp;player.x=35;player.y=177;player.vy=0;player.inv=150;}updateHud();}
+function finish(win){mode=win?'ending':'gameover';high=Math.max(high,score);localStorage.setItem('ld_highscore',high);sound(win?780:75,.5,win?'triangle':'sawtooth',.045);}
+function startBoss(){boss={x:385,y:145,hp:60,max:60,fire:75,anim:0};bossPhase=1;enemies=[];enemyBullets=[];mode='boss';sound(90,.7,'sawtooth',.07);updateHud();}
+function bossHit(d){if(!boss)return;boss.hp-=d;if(boss.hp<=0){if(bossPhase===1){bossPhase=2;boss.hp=115;boss.max=115;boss.x=310;boss.y=120;boss.fire=50;enemyBullets=[];mode='transformation';cutscene=0;burst(350,130,'#e6efff',65);sound(60,.8,'sawtooth',.06)}else{score+=5000;finish(true)}}}
+function update(){if(!['play','boss'].includes(mode))return;frame++;if(player.inv>0)player.inv--;if(player.cooldown>0)player.cooldown--;if(player.fireCooldown>0)player.fireCooldown--;player.anim++;
+ const h=heroes[selected];let dx=(keys.right?1:0)-(keys.left?1:0);if(dx){player.x+=dx*h.speed;player.face=dx}
+ if((keys.up||keys.jump)&&player.onGround){player.vy=-7.2;player.onGround=false;sound(340,.04)}
+ player.crouch=!!keys.down&&player.onGround;
+ if(!player.onGround){player.vy+=.34;player.y+=player.vy;if(player.y>=177){player.y=177;player.vy=0;player.onGround=true}}
+ player.x=clamp(player.x,5,245);if(keys.fire)fire();if(keys.special)special();
+ scroll+=1.5;progress++;if(!boss&&spawnTimer--<=0){spawn(Math.random()<.62?'kobold':'cop');spawnTimer=rand(65,115)}
+ for(const e of enemies){e.x-=e.type==='cop'?1.15:1.7;e.anim++;e.y+=e.vy*.35;e.fire--;if(e.fire<=0){enemyBullets.push({x:e.x,y:e.y+15,vx:-3.1,vy:rand(-.35,.35),color:e.type==='cop'?'#ef7187':'#d3bf73'});e.fire=rand(90,150)}if(Math.abs(e.x-player.x)<19&&Math.abs(e.y-player.y)<25)hurt();}
+ for(const b of bullets){b.x+=b.vx;b.y+=b.vy;b.life--;if(boss&&b.x>boss.x&&b.x<boss.x+145&&b.y>boss.y-45&&b.y<boss.y+65){bossHit(b.damage);b.life=0;burst(b.x,b.y,b.color,3)}for(const e of enemies){if(e.hp>0&&b.x>e.x&&b.x<e.x+e.w&&b.y>e.y&&b.y<e.y+e.h){e.hp-=b.damage;b.life=0;burst(e.x+10,e.y+12,b.color,5);if(e.hp<=0){score+=e.type==='cop'?300:100;burst(e.x+12,e.y+15,'#e6c77c',15)}break}}}
+ bullets=bullets.filter(b=>b.life>0&&b.x<510);enemies=enemies.filter(e=>e.x>-40&&e.hp>0);
+ for(const b of enemyBullets){b.x+=b.vx;b.y+=b.vy;if(Math.abs(b.x-player.x-10)<15&&Math.abs(b.y-player.y-15)<17){hurt();b.x=-50}}
+ enemyBullets=enemyBullets.filter(b=>b.x>-20&&b.y<270&&b.y>0);
+ if(boss){boss.anim++;boss.x=Math.max(290,boss.x-.18);boss.y+=Math.sin(frame/24)*.32;boss.fire--;if(boss.fire<=0){if(bossPhase===1){enemyBullets.push({x:boss.x,y:boss.y+15,vx:-3.1,vy:0,color:'#e9c477'});enemyBullets.push({x:boss.x,y:boss.y+27,vx:-2.8,vy:.35,color:'#e9c477'});boss.fire=67}else{for(let i=-2;i<=2;i++)enemyBullets.push({x:boss.x+60,y:boss.y+30,vx:-3.1,vy:i*.7,color:'#d9e5f7'});boss.fire=48}}}
+ for(const p of particles){p.x+=p.vx;p.y+=p.vy;p.vy+=.045;p.life--}particles=particles.filter(p=>p.life>0);
+ if(frame%12===0)updateHud();if(!boss&&progress>1350)startBoss();
+}
+function skyline(layer){const factor=[.12,.28,.62][layer];for(let i=0;i<15;i++){let x=((i*49-scroll*factor)%650+650)%650-80,h=layer===0?48+i%4*14:72+i%5*13;let col=layer===0?'#202842':layer===1?'#2b3450':'#3c4358';rect(x,190-h,42,h,col);if(layer>0){for(let j=0;j<3;j++)for(let k=0;k<5;k++)if((i+j+k)%3)rect(x+5+j*12,195-h+k*15,4,6,(i+j)%2?'#9b8664':'#c5aa76')}if(layer===0){rect(x+14,180-h,14,15,'#28324b');rect(x+19,169-h,5,11,'#4a526b')}}}
+function city(){rect(0,0,W,H,'#171d37');for(let i=0;i<34;i++){let x=(i*97-scroll*.09)%480,y=(i*41)%130;rect(x,y,1,1,i%3?'#7885a1':'#e5c88d')}skyline(0);skyline(1);
+ // St Paul's dome
+ let sx=((180-scroll*.16)%620+620)%620-65;rect(sx,130,62,62,'#53566b');rect(sx+8,119,46,13,'#737487');rect(sx+17,106,28,14,'#898795');rect(sx+22,91,18,16,'#b1a58c');rect(sx+25,78,12,13,'#9c927f');rect(sx+29,66,4,12,'#d1c19b');rect(sx+30,58,2,8,'#e3d0a0');
+ // Elizabeth Tower and clock
+ let bx=((365-scroll*.12)%690+690)%690-35;rect(bx,83,23,110,'#776d69');rect(bx+3,54,17,30,'#a89a83');rect(bx+1,48,21,7,'#e0c78d');rect(bx+8,32,7,17,'#9e8a70');rect(bx+10,37,3,10,'#e8d8a7');rect(bx+5,91,13,15,'#ead7a1');rect(bx+8,95,7,8,'#384158');rect(bx+10,97,3,3,'#f2df9d');
+ skyline(2);rect(0,192,W,78,'#292d40');rect(0,190,W,4,'#b7a58a');rect(0,197,W,2,'#54566a');for(let i=0;i<15;i++){let x=((i*39-scroll)%540+540)%540-30;line(x,202,x-4,220,'#4b5060');rect(x+8,246,18,2,'#55596b')}
+ // Underground entrance and lamps
+ let ux=((90-scroll*.8)%620+620)%620-40;rect(ux,157,52,33,'#414353');rect(ux-3,153,58,6,'#b3a58f');rect(ux+5,162,42,23,'#151c30');rect(ux+8,163,36,5,'#d0c09c');text('UNDERGROUND',ux+26,167,4,'#26314a','center');for(let i=0;i<4;i++){let x=((i*155-scroll*.75)%610+610)%610-20;rect(x,140,3,50,'#282d42');rect(x-5,135,13,5,'#e5c77d');rect(x-3,131,9,4,'#fff0ae')}
+ // rain streaks
+ for(let i=0;i<25;i++){let x=(i*37-frame*2)%500,y=(i*53+frame*2)%185;line(x,y,x-2,y+6,'#414b68')}
+}
+function drawHero(){
+ let x=player.x,y=player.y+(player.crouch?8:0),walk=player.onGround&&Math.abs((keys.right?1:0)-(keys.left?1:0))?Math.floor(frame/5)%2:0;
+ if(player.inv>0&&player.inv%8<4)return;rect(x+3,214,25,3,'#151a2b');
+ // Common legs and boots
+ rect(x+5+(walk?2:0),y+27,6,9,selected===0?'#343746':'#343342');rect(x+15-(walk?2:0),y+27,6,9,selected===0?'#343746':'#343342');rect(x+3+(walk?2:0),y+34,9,4,'#171b2b');rect(x+14-(walk?2:0),y+34,10,4,'#171b2b');
+ if(selected===0){ // Jesse: tall, lean, white tee, blonde hair, Ruby Blade and back scabbard
+  rect(x+7,y+3,12,12,'#e7b18d');rect(x+4,y+1,16,5,'#d9b45f');rect(x+3,y+5,4,7,'#d9b45f');rect(x+10,y+9,2,2,'#202033');rect(x+17,y+9,2,2,'#202033');
+  rect(x+7,y+15,13,14,'#e9e8df');rect(x+9,y+17,9,2,'#c8c9c5');rect(x+3,y+16,5,10,'#e8e6df');rect(x+19,y+16,5,9,'#e8e6df');
+  // scabbard across back and ruby blade
+  rect(x+1,y+9,3,23,'#493b35');rect(x+3,y+10,3,18,'#b18a59');rect(x+20,y+16,3,10,'#8e293e');rect(x+22,y+8,3,13,'#ef607a');rect(x+23,y+5,2,5,'#ffd2d6');
+  // notebook and fountain pen while casting
+  if(keys.special||player.cooldown>225){rect(x+20,y+18,10,9,'#59475e');rect(x+21,y+19,8,7,'#e8d9b9');rect(x+23,y+17,2,8,'#302c42');rect(x+25,y+14,2,5,'#e3c56d');}
+ }else if(selected===1){ // Cassandra: white designer mac, blonde hair, large sunglasses, black dagger
+  rect(x+6,y+2,15,14,'#e8c18b');rect(x+3,y+1,18,6,'#d8b46e');rect(x+2,y+6,4,15,'#d8b46e');rect(x+4,y+8,18,4,'#171925');rect(x+6,y+8,5,3,'#b9c7d3');rect(x+15,y+8,5,3,'#b9c7d3');
+  rect(x+4,y+15,20,17,'#f2f0e8');rect(x+9,y+16,10,2,'#d4d0c7');rect(x+2,y+17,5,11,'#eeeae2');rect(x+20,y+17,5,10,'#eeeae2');rect(x+12,y+18,2,8,'#b9b7b2');
+  rect(x+24,y+18,3,11,'#11121b');rect(x+25,y+15,2,5,'#62616a');rect(x+22,y+27,6,3,'#7a354f');
+ }else if(selected===2){ // Gorwin: urban druid, layered green cloak and lamp-post staff
+  rect(x+5,y+3,15,13,'#d6a77e');rect(x+3,y+1,18,6,'#e5d6bd');rect(x+4,y+5,4,10,'#e5d6bd');rect(x+8,y+9,3,2,'#25243a');rect(x+16,y+9,3,2,'#25243a');rect(x+5,y+13,15,5,'#ded0b9');
+  rect(x+3,y+17,21,15,'#526c43');rect(x+6,y+16,16,4,'#788454');rect(x+2,y+20,5,10,'#657d4d');rect(x+18,y+19,7,10,'#435c3a');rect(x+10,y+19,9,3,'#b9a06b');
+  rect(x+25,y+4,3,31,'#72533b');rect(x+23,y+2,7,3,'#b38a4d');rect(x+23,y-3,7,5,'#d8bd79');rect(x+24,y-6,5,3,'#f6dca0');rect(x+22,y+1,2,4,'#b38a4d');
+ }else if(selected===3){ // Ivy: bob, blue tee, cosmic cycle, forest-green handkerchief
+  rect(x+6,y+3,13,12,'#e6b28f');rect(x+3,y,18,7,'#49302b');rect(x+2,y+5,5,12,'#49302b');rect(x+8,y+9,2,2,'#292239');rect(x+16,y+9,2,2,'#292239');
+  rect(x+6,y+15,17,13,'#3978bd');rect(x+2,y+17,6,9,'#3978bd');rect(x+19,y+16,6,9,'#3978bd');
+  // handkerchief / cloak flowing behind
+  rect(x-5,y+10,9,5,'#315a39');rect(x-11,y+12,8,5,'#477a42');rect(x-16,y+16,7,4,'#315a39');rect(x-12,y+20,8,3,'#477a42');
+  // Cosmic Cycle wheels, frame and glowing hubs
+  g.strokeStyle='#bd8aff';g.lineWidth=1.5;g.beginPath();g.arc(x+5,y+34,7,0,Math.PI*2);g.arc(x+26,y+34,7,0,Math.PI*2);g.stroke();line(x+5,y+34,x+14,y+24,'#a6c9e9');line(x+14,y+24,x+26,y+34,'#a6c9e9');line(x+5,y+34,x+17,y+34,'#a6c9e9');rect(x+3,y+32,4,4,'#e6c8ff');rect(x+24,y+32,4,4,'#e6c8ff');
+ }else{ // Theodore: hooded many-pocket coat, scarf, arcane gauntlet and Tanooki
+  rect(x+3,y+1,19,18,'#4a4038');rect(x+5,y+3,15,12,'#171a26');rect(x+8,y+7,10,9,'#b58c72');rect(x+5,y+11,15,6,'#3b414c');rect(x+7,y+12,12,5,'#202a36');
+  rect(x+2,y+16,23,16,'#75634c');rect(x+4,y+18,7,5,'#ad916a');rect(x+15,y+18,7,5,'#ad916a');rect(x+4,y+25,7,5,'#514635');rect(x+15,y+25,7,5,'#514635');
+  rect(x+20,y+17,10,9,'#6d7781');rect(x+22,y+18,7,7,'#35485a');rect(x+25,y+19,5,5,'#55bce9');rect(x+28,y+20,4,3,'#e2f8ff');
+  // Tanooki: fully robotic silver tanuki companion (not a fox, not furry)
+  drawTanooki(x-39,y+19,walk);
+ }
+ if(player.cooldown>0){rect(x-3,y-5,35,2,'#5a3e76');rect(x-3,y-5,35*(1-player.cooldown/240),2,'#d4a6ff')}
+}
+function drawTanooki(x,y,step=0){
+ // Compact Japanese raccoon-dog silhouette: broad body, rounded ears, short muzzle,
+ // distinctive segmented curled tail. Every surface is metal; no fur or organic colour.
+ const silver='#c7ced8',light='#eef2f6',mid='#8794a6',dark='#3b4658',edge='#202a3b',blue='#55c9ff';
+ // tail: articulated overlapping silver segments, curled upward behind the body
+ rect(x+1,y+5,5,5,edge);rect(x-1,y+1,7,7,mid);rect(x-2,y-3,8,7,silver);rect(x+1,y-7,7,7,light);rect(x+6,y-9,6,7,mid);rect(x+9,y-5,5,6,silver);
+ rect(x+1,y+3,3,2,light);rect(x+1,y-2,4,2,light);rect(x+5,y-7,4,2,light);
+ // body chassis and plated flank
+ rect(x+8,y+10,17,11,edge);rect(x+10,y+8,15,12,silver);rect(x+13,y+7,9,3,light);rect(x+12,y+17,11,3,mid);
+ rect(x+13,y+11,5,5,mid);rect(x+14,y+12,3,3,blue);rect(x+21,y+11,3,5,dark);
+ // head: broad rounded tanuki skull and short muzzle, unmistakably raccoon-dog shaped
+ rect(x+22,y+5,12,11,edge);rect(x+23,y+3,11,11,silver);rect(x+25,y+1,7,4,light);
+ // rounded ears
+ rect(x+23,y-2,5,6,mid);rect(x+24,y-1,3,4,light);rect(x+31,y-2,5,6,mid);rect(x+32,y-1,3,4,light);
+ // dark metallic facial mask, bright optics, short muzzle
+ rect(x+24,y+6,10,5,dark);rect(x+25,y+7,3,2,blue);rect(x+31,y+7,2,2,blue);
+ rect(x+32,y+10,6,4,mid);rect(x+34,y+11,4,3,light);rect(x+37,y+12,2,2,edge);
+ // four short articulated legs with alternating gait
+ let a=step?2:0,b=step?0:2;
+ rect(x+10+a,y+19,4,6,mid);rect(x+10+a,y+23,5,2,dark);rect(x+20+b,y+19,4,6,mid);rect(x+20+b,y+23,5,2,dark);
+ rect(x+26+b,y+15,3,7,mid);rect(x+26+b,y+20,4,2,dark);
+ // circular blue arcane ports and engraved panel seams
+ rect(x+15,y+9,5,5,edge);rect(x+16,y+10,3,3,blue);rect(x+17,y+10,1,1,light);
+ rect(x+8,y+13,2,5,light);rect(x+23,y+15,2,2,light);
+}
+function drawKobold(e){let x=e.x,y=e.y;rect(x+4,y+5,17,17,'#829457');rect(x+2,y+1,8,8,'#bdad6b');rect(x+16,y+1,8,8,'#bdad6b');rect(x+7,y+11,3,3,'#ffdc72');rect(x+16,y+11,3,3,'#ffdc72');rect(x+8,y+21,13,8,'#79533d');rect(x+5,y+28,7,5,'#373248');rect(x+17,y+28,7,5,'#373248');rect(x+21,y+22,8,3,'#b7b4a2');rect(x+27,y+19,3,7,'#e6ddc6');if(e.anim%30<15)rect(x+4,y+14,3,6,'#a5a96a')}
+function drawCop(e){let x=e.x,y=e.y;rect(x+6,y+3,15,13,'#c9a58f');rect(x+4,y,18,5,'#33394d');rect(x+8,y+8,3,3,'#ff3e5a');rect(x+17,y+8,3,3,'#ff3e5a');rect(x+3,y+15,21,15,'#283b55');rect(x+6,y+16,14,4,'#d0b879');rect(x+5,y+29,7,5,'#24253b');rect(x+17,y+29,7,5,'#24253b');rect(x+1,y+17,5,9,'#9e6a71');rect(x+20,y+15,7,7,'#a67c80');rect(x+23,y+11,5,7,'#c1a3a1');rect(x-7,y+25,12,4,'#9e5d6e');rect(x-12,y+22,7,5,'#c18a82');rect(x+19,y-4,9,5,'#b9bec9')}
+function drawEnemies(){for(let e of enemies){if(e.type==='cop')drawCop(e);else drawKobold(e)}}
+function drawBoss(){if(!boss)return;let x=boss.x,y=boss.y;if(bossPhase===1){ // financier, cane and gilded waistcoat
+ rect(x+5,y+3,19,17,'#e1b18e');rect(x+3,y,22,6,'#d9d3c4');rect(x+8,y+8,3,3,'#a83e53');rect(x+18,y+8,3,3,'#a83e53');rect(x+2,y+19,26,25,'#372e43');rect(x+7,y+20,16,18,'#61384d');rect(x+11,y+21,5,13,'#e3c879');rect(x+5,y+43,8,8,'#29283a');rect(x+20,y+43,8,8,'#29283a');rect(x+29,y+28,3,27,'#c2a66c');rect(x+27,y+27,7,3,'#d7c18b');rect(x+4,y+2,22,4,'#e6dfd0');text('SIEGMUND',x-7,y-9,8,'#f4d9a2')
+ }else{ // skeletal dragon
+ let wing=Math.sin(frame/8)*7;rect(x+22,y+15,79,42,'#e5e8f0');rect(x+31,y+7,56,16,'#f2f2f6');rect(x+14,y+9,34,7,'#c3cedf');rect(x+7,y-20+wing,12,39,'#d9e1ed');rect(x+19,y-27+wing,12,32,'#b9c7da');rect(x+31,y-19+wing,25,26,'#d6dfeb');rect(x+71,y-20-wing,14,35,'#dce4ef');rect(x+85,y-25-wing,12,39,'#b9c7da');rect(x+96,y-12-wing,25,28,'#dfe6f0');rect(x+88,y+6,30,20,'#f0f2f5');rect(x+109,y+10,29,19,'#d8e1ec');rect(x+132,y+17,16,11,'#f5f4f6');rect(x+130,y+13,5,4,'#f04a63');rect(x+138,y+24,11,3,'#9ca9bc');rect(x+104,y-8,6,17,'#a9b9ce');rect(x+125,y-7,6,16,'#a9b9ce');rect(x-1,y+30,34,8,'#c9d3e1');rect(x-13,y+25,18,7,'#e3e7ef');for(let i=0;i<9;i++)rect(x+38+i*7,y+24,3,3,'#a6b5ca');rect(x+48,y+56,14,4,'#e9edf4');rect(x+90,y+56,14,4,'#e9edf4');text('THE WHITE DRACOLICH',x+7,y-35,8,'#f1efff')}
+ rect(210,8,252,8,'#38354c');rect(212,10,248*Math.max(0,boss.hp/boss.max),4,bossPhase===1?'#db5267':'#e6edf8');text(bossPhase===1?'THE FINANCIER':'SIEGMUND · UNDEAD DRAGON',210,26,7,'#f3e2c1');}
+function drawBullets(){for(const b of bullets){if(b.type==='wave'){rect(b.x,b.y,13,4,b.color);rect(b.x+5,b.y-3,5,2,'#ffd1df')}else if(b.type==='dagger'){rect(b.x,b.y,9,3,b.color);rect(b.x+6,b.y-2,3,2,'#eee3ff')}else if(b.type==='orb'){rect(b.x,b.y,7,7,'#e7b8ff');rect(b.x+2,b.y-2,3,11,b.color)}else if(b.type==='thorn'){rect(b.x,b.y,11,3,b.color);rect(b.x+4,b.y-3,4,3,'#d2f0a4')}else{rect(b.x,b.y,10,4,b.color);rect(b.x+7,b.y-2,4,2,'#fff1b6')}}for(const b of enemyBullets){rect(b.x,b.y,8,4,b.color)}}
+function drawParticles(){for(const p of particles)rect(p.x,p.y,p.size,p.size,p.color)}
+function drawTitle(){if(titleArt.complete&&titleArt.naturalWidth){g.drawImage(titleArt,0,0,W,H);rect(0,0,W,H,'#070b1a22');text('PRESS ENTER / TAP TO BEGIN',240,257,8,'#f4d77f','center')}else{city();rect(0,0,W,H,'#080b1b99');panel(65,25,350,218);text("LONDON'S",240,79,34,'#f0d17b','center');text('DRAGONS',240,111,36,'#d7b6e4','center');text('THE LAST TURN',240,135,11,'#ef8192','center');line(120,146,360,146,'#b39b69');text('A WYVERN GATE PRODUCTION',240,163,8,'#b7c0d1','center');text('PRESS ENTER / TAP TO BEGIN',240,194,10,'#f3d67f','center');text('1994  ·  SUPER UNDERLON ENTERTAINMENT',240,224,7,'#8993ad','center');text('HIGH SCORE '+String(high).padStart(6,'0'),240,239,7,'#9ba5bc','center')}}
+function drawSelect(){city();rect(0,0,W,H,'#0b1025bb');panel(16,12,448,246);text('SELECT YOUR HERO',240,34,18,'#f2d17c','center');line(35,43,445,43,'#897451');for(let i=0;i<5;i++){let x=27+i*88,h=heroes[i];panel(x,54,78,77);if(i===selected){rect(x+2,56,74,73,'#423956');rect(x+3,56,72,2,'#f3d27a')}drawPortrait(i,x+18,60);text(h.name,x+39,119,7,i===selected?'#f3d17b':'#d2d4dd','center')}
+ let h=heroes[selected];panel(30,145,420,90);drawPortrait(selected,44,153,1.35);text(h.name+' · '+h.title,116,164,11,'#f3d17b');text(h.desc,116,181,8,'#d2d7e4');text('SIGNATURE: '+h.special,116,197,8,h.trim);text('MOVE  ← →     JUMP  ↑     CROUCH  ↓',116,211,7,'#aebbd0');text('PRESS ENTER / TAP TO DEPLOY',240,249,8,'#f2d17b','center')}
+function drawPortrait(i,x,y,scale=1){let h=heroes[i],s=scale;rect(x,y,36*s,43*s,'#11182c');let im=artImages[i];if(im&&im.complete&&im.naturalWidth){g.drawImage(im,x,y,36*s,43*s)}else{rect(x+2*s,y+2*s,32*s,39*s,h.coat);rect(x+8*s,y+7*s,19*s,20*s,'#e0b28e');rect(x+6*s,y+5*s,22*s,8*s,h.hair);rect(x+10*s,y+15*s,3*s,3*s,'#27253a');rect(x+23*s,y+15*s,3*s,3*s,'#27253a');rect(x+5*s,y+28*s,26*s,12*s,h.coat);rect(x+12*s,y+28*s,11*s,3*s,h.trim)}}
+function drawOverlay(title,subtitle,action){rect(0,0,W,H,'#080b19c9');panel(55,78,370,115);text(title,240,119,23,'#f2d17b','center');text(subtitle,240,145,8,'#d5d9e5','center');text(action,240,173,9,'#f2d17b','center')}
+function draw(){g.save();if(shake){g.translate(rand(-shake,shake),rand(-shake,shake));shake*=.8;if(shake<.25)shake=0}if(mode==='title')drawTitle();else if(mode==='select')drawSelect();else if(mode==='transformation'){city();drawHero();drawEnemies();drawBullets();drawBoss();drawParticles();rect(0,0,W,H,'#10132699');text('THE HUMAN MASK FALLS AWAY...',240,118,17,'#f4eaff','center');text('THE WHITE DRACOLICH AWAKENS',240,145,10,'#e5e9f6','center');}else if(mode==='ending'){city();drawHero();drawBoss();drawParticles();drawOverlay('LONDON STILL STANDS','The white dragon falls. For now, the city is ours.','PRESS ENTER TO PLAY AGAIN');}else if(mode==='gameover'){city();drawOverlay('GAME OVER','The Big Steam swallows another story.','PRESS ENTER TO TRY AGAIN');}else{city();drawEnemies();drawBullets();drawHero();drawBoss();drawParticles();if(mode==='paused')drawOverlay('PAUSED','The city waits.','PRESS P TO RESUME');}g.restore()}
+function tick(t){let dt=Math.min(40,t-last||16);last=t;if(mode==='play'||mode==='boss')update();else if(mode==='transformation'){cutscene++;if(cutscene>150){mode='boss';updateHud()}}draw();requestAnimationFrame(tick)}
+function press(k,v){keys[k]=v}
+const keyMap={ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',ArrowUp:'up',w:'up',ArrowDown:'down',s:'down',' ':'jump',z:'fire',x:'special'};
+window.addEventListener('keydown',e=>{if(mode==='select'&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){e.preventDefault();selectHero(selected+(e.key==='ArrowRight'?1:-1));return}let k=keyMap[e.key]||keyMap[e.key.toLowerCase()];if(k){e.preventDefault();press(k,true)}if(e.key==='Enter'){if(mode==='title'){mode='select';sound(450,.1)}else if(mode==='select')startGame();else if(mode==='ending'||mode==='gameover'){mode='title';boss=null;updateHud()}}if(e.key.toLowerCase()==='p'){if(mode==='play'||mode==='boss'){pausedFrom=mode;mode='paused'}else if(mode==='paused')mode=pausedFrom}});
+window.addEventListener('keyup',e=>{let k=keyMap[e.key]||keyMap[e.key.toLowerCase()];if(k)press(k,false)});
+canvas.addEventListener('pointerdown',e=>{if(mode==='title'){mode='select';sound(450,.1);return}if(mode==='select'){let r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;if(y>48&&y<140){let i=Math.floor((x-25)/88);if(i>=0&&i<5)selectHero(i)}else if(y>140)startGame();return}if(mode==='ending'||mode==='gameover'){mode='title';return}});
+rootControls();function rootControls(){document.querySelectorAll('.controls button[data-key]').forEach(b=>{let k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();press(k,true);b.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>press(k,false)))})}
+canvas.addEventListener('contextmenu',e=>e.preventDefault());updateHud();requestAnimationFrame(tick);
+})();
+</script></body></html>
