@@ -17,8 +17,9 @@ const canvas=document.getElementById('game'),g=canvas.getContext('2d'),W=480,H=2
 g.imageSmoothingEnabled=false;
 const $=id=>document.getElementById(id),keys=Object.create(null);
 const artFiles=['jesse','cassie','gorwin','ivy','theodore'];
-const artImages=artFiles.map(n=>{const im=new Image();im.src='assets/'+n+'.png';return im;});
-const titleArt=new Image();titleArt.src='assets/title-concept.png';
+const artImages=artFiles.map(n=>{const im=new Image();im.src=n+'.png';return im;});
+const heroSheet=new Image();heroSheet.src='hero-sprites.png';
+const titleArt=new Image();titleArt.src='title-concept.png';
 const heroes=[
  {name:'JESSE',title:'MAGE OF TURNINGS',portrait:'📓',coat:'#e8e8e2',trim:'#c83d59',hair:'#d7b66d',shot:'ruby',special:'POETIC INCANTATION',speed:3.0,hp:3,desc:'Tall, lean and blonde. The Ruby Blade rides in its back scabbard; spells are written into his notebook with a special fountain pen.'},
  {name:'CASSANDRA',title:'THE SOPHISTICATED ROGUE',portrait:'🕶️',coat:'#f1eee5',trim:'#171923',hair:'#e4c47b',shot:'dagger',special:'SIPHONING VENOM',speed:3.55,hp:3,desc:'A polished London mum in a designer white mac and oversized sunglasses. The black Dagger of Siphoning and poison are her tools.'},
@@ -85,40 +86,20 @@ function city(){rect(0,0,W,H,'#171d37');for(let i=0;i<34;i++){let x=(i*97-scroll
  for(let i=0;i<25;i++){let x=(i*37-frame*2)%500,y=(i*53+frame*2)%185;line(x,y,x-2,y+6,'#414b68')}
 }
 function drawHero(){
- let x=player.x,y=player.y+(player.crouch?8:0),walk=player.onGround&&Math.abs((keys.right?1:0)-(keys.left?1:0))?Math.floor(frame/5)%2:0;
- if(player.inv>0&&player.inv%8<4)return;rect(x+3,214,25,3,'#151a2b');
- // Common legs and boots
- rect(x+5+(walk?2:0),y+27,6,9,selected===0?'#343746':'#343342');rect(x+15-(walk?2:0),y+27,6,9,selected===0?'#343746':'#343342');rect(x+3+(walk?2:0),y+34,9,4,'#171b2b');rect(x+14-(walk?2:0),y+34,10,4,'#171b2b');
- if(selected===0){ // Jesse: tall, lean, white tee, blonde hair, Ruby Blade and back scabbard
-  rect(x+7,y+3,12,12,'#e7b18d');rect(x+4,y+1,16,5,'#d9b45f');rect(x+3,y+5,4,7,'#d9b45f');rect(x+10,y+9,2,2,'#202033');rect(x+17,y+9,2,2,'#202033');
-  rect(x+7,y+15,13,14,'#e9e8df');rect(x+9,y+17,9,2,'#c8c9c5');rect(x+3,y+16,5,10,'#e8e6df');rect(x+19,y+16,5,9,'#e8e6df');
-  // scabbard across back and ruby blade
-  rect(x+1,y+9,3,23,'#493b35');rect(x+3,y+10,3,18,'#b18a59');rect(x+20,y+16,3,10,'#8e293e');rect(x+22,y+8,3,13,'#ef607a');rect(x+23,y+5,2,5,'#ffd2d6');
-  // notebook and fountain pen while casting
-  if(keys.special||player.cooldown>225){rect(x+20,y+18,10,9,'#59475e');rect(x+21,y+19,8,7,'#e8d9b9');rect(x+23,y+17,2,8,'#302c42');rect(x+25,y+14,2,5,'#e3c56d');}
- }else if(selected===1){ // Cassandra: white designer mac, blonde hair, large sunglasses, black dagger
-  rect(x+6,y+2,15,14,'#e8c18b');rect(x+3,y+1,18,6,'#d8b46e');rect(x+2,y+6,4,15,'#d8b46e');rect(x+4,y+8,18,4,'#171925');rect(x+6,y+8,5,3,'#b9c7d3');rect(x+15,y+8,5,3,'#b9c7d3');
-  rect(x+4,y+15,20,17,'#f2f0e8');rect(x+9,y+16,10,2,'#d4d0c7');rect(x+2,y+17,5,11,'#eeeae2');rect(x+20,y+17,5,10,'#eeeae2');rect(x+12,y+18,2,8,'#b9b7b2');
-  rect(x+24,y+18,3,11,'#11121b');rect(x+25,y+15,2,5,'#62616a');rect(x+22,y+27,6,3,'#7a354f');
- }else if(selected===2){ // Gorwin: urban druid, layered green cloak and lamp-post staff
-  rect(x+5,y+3,15,13,'#d6a77e');rect(x+3,y+1,18,6,'#e5d6bd');rect(x+4,y+5,4,10,'#e5d6bd');rect(x+8,y+9,3,2,'#25243a');rect(x+16,y+9,3,2,'#25243a');rect(x+5,y+13,15,5,'#ded0b9');
-  rect(x+3,y+17,21,15,'#526c43');rect(x+6,y+16,16,4,'#788454');rect(x+2,y+20,5,10,'#657d4d');rect(x+18,y+19,7,10,'#435c3a');rect(x+10,y+19,9,3,'#b9a06b');
-  rect(x+25,y+4,3,31,'#72533b');rect(x+23,y+2,7,3,'#b38a4d');rect(x+23,y-3,7,5,'#d8bd79');rect(x+24,y-6,5,3,'#f6dca0');rect(x+22,y+1,2,4,'#b38a4d');
- }else if(selected===3){ // Ivy: bob, blue tee, cosmic cycle, forest-green handkerchief
-  rect(x+6,y+3,13,12,'#e6b28f');rect(x+3,y,18,7,'#49302b');rect(x+2,y+5,5,12,'#49302b');rect(x+8,y+9,2,2,'#292239');rect(x+16,y+9,2,2,'#292239');
-  rect(x+6,y+15,17,13,'#3978bd');rect(x+2,y+17,6,9,'#3978bd');rect(x+19,y+16,6,9,'#3978bd');
-  // handkerchief / cloak flowing behind
-  rect(x-5,y+10,9,5,'#315a39');rect(x-11,y+12,8,5,'#477a42');rect(x-16,y+16,7,4,'#315a39');rect(x-12,y+20,8,3,'#477a42');
-  // Cosmic Cycle wheels, frame and glowing hubs
-  g.strokeStyle='#bd8aff';g.lineWidth=1.5;g.beginPath();g.arc(x+5,y+34,7,0,Math.PI*2);g.arc(x+26,y+34,7,0,Math.PI*2);g.stroke();line(x+5,y+34,x+14,y+24,'#a6c9e9');line(x+14,y+24,x+26,y+34,'#a6c9e9');line(x+5,y+34,x+17,y+34,'#a6c9e9');rect(x+3,y+32,4,4,'#e6c8ff');rect(x+24,y+32,4,4,'#e6c8ff');
- }else{ // Theodore: hooded many-pocket coat, scarf, arcane gauntlet and Tanooki
-  rect(x+3,y+1,19,18,'#4a4038');rect(x+5,y+3,15,12,'#171a26');rect(x+8,y+7,10,9,'#b58c72');rect(x+5,y+11,15,6,'#3b414c');rect(x+7,y+12,12,5,'#202a36');
-  rect(x+2,y+16,23,16,'#75634c');rect(x+4,y+18,7,5,'#ad916a');rect(x+15,y+18,7,5,'#ad916a');rect(x+4,y+25,7,5,'#514635');rect(x+15,y+25,7,5,'#514635');
-  rect(x+20,y+17,10,9,'#6d7781');rect(x+22,y+18,7,7,'#35485a');rect(x+25,y+19,5,5,'#55bce9');rect(x+28,y+20,4,3,'#e2f8ff');
-  // Tanooki: fully robotic silver tanuki companion (not a fox, not furry)
-  drawTanooki(x-39,y+19,walk);
+ const moving=!!(keys.left||keys.right);
+ const specialPose=player.cooldown>225;
+ const row=specialPose?2:(moving?1:0);
+ const col=[2,4,1,3,0][selected];
+ if(heroSheet.complete&&heroSheet.naturalWidth){
+   // 5-column x 3-row character atlas: idle, run, signature special.
+   const sw=heroSheet.naturalWidth/5, sh=heroSheet.naturalHeight/3;
+   const dw=55, dh=61;
+   if(player.inv<=0||player.inv%8>=4)g.drawImage(heroSheet,col*sw,row*sh,sw,sh,player.x-14,player.y-19,dw,dh);
+ } else {
+   rect(player.x+3,player.y+3,20,30,heroes[selected].coat);
+   rect(player.x+7,player.y-4,13,12,'#d6ad8a');
  }
- if(player.cooldown>0){rect(x-3,y-5,35,2,'#5a3e76');rect(x-3,y-5,35*(1-player.cooldown/240),2,'#d4a6ff')}
+ if(player.cooldown>0){rect(player.x-3,player.y-5,35,2,'#5a3e76');rect(player.x-3,player.y-5,35*(1-player.cooldown/240),2,'#d4a6ff')}
 }
 function drawTanooki(x,y,step=0){
  // Compact Japanese raccoon-dog silhouette: broad body, rounded ears, short muzzle,
@@ -158,7 +139,16 @@ function drawParticles(){for(const p of particles)rect(p.x,p.y,p.size,p.size,p.c
 function drawTitle(){if(titleArt.complete&&titleArt.naturalWidth){g.drawImage(titleArt,0,0,W,H);rect(0,0,W,H,'#070b1a22');text('PRESS ENTER / TAP TO BEGIN',240,257,8,'#f4d77f','center')}else{city();rect(0,0,W,H,'#080b1b99');panel(65,25,350,218);text("LONDON'S",240,79,34,'#f0d17b','center');text('DRAGONS',240,111,36,'#d7b6e4','center');text('THE LAST TURN',240,135,11,'#ef8192','center');line(120,146,360,146,'#b39b69');text('A WYVERN GATE PRODUCTION',240,163,8,'#b7c0d1','center');text('PRESS ENTER / TAP TO BEGIN',240,194,10,'#f3d67f','center');text('1994  ·  SUPER UNDERLON ENTERTAINMENT',240,224,7,'#8993ad','center');text('HIGH SCORE '+String(high).padStart(6,'0'),240,239,7,'#9ba5bc','center')}}
 function drawSelect(){city();rect(0,0,W,H,'#0b1025bb');panel(16,12,448,246);text('SELECT YOUR HERO',240,34,18,'#f2d17c','center');line(35,43,445,43,'#897451');for(let i=0;i<5;i++){let x=27+i*88,h=heroes[i];panel(x,54,78,77);if(i===selected){rect(x+2,56,74,73,'#423956');rect(x+3,56,72,2,'#f3d27a')}drawPortrait(i,x+18,60);text(h.name,x+39,119,7,i===selected?'#f3d17b':'#d2d4dd','center')}
  let h=heroes[selected];panel(30,145,420,90);drawPortrait(selected,44,153,1.35);text(h.name+' · '+h.title,116,164,11,'#f3d17b');text(h.desc,116,181,8,'#d2d7e4');text('SIGNATURE: '+h.special,116,197,8,h.trim);text('MOVE  ← →     JUMP  ↑     CROUCH  ↓',116,211,7,'#aebbd0');text('PRESS ENTER / TAP TO DEPLOY',240,249,8,'#f2d17b','center')}
-function drawPortrait(i,x,y,scale=1){let h=heroes[i],s=scale;rect(x,y,36*s,43*s,'#11182c');let im=artImages[i];if(im&&im.complete&&im.naturalWidth){g.drawImage(im,x,y,36*s,43*s)}else{rect(x+2*s,y+2*s,32*s,39*s,h.coat);rect(x+8*s,y+7*s,19*s,20*s,'#e0b28e');rect(x+6*s,y+5*s,22*s,8*s,h.hair);rect(x+10*s,y+15*s,3*s,3*s,'#27253a');rect(x+23*s,y+15*s,3*s,3*s,'#27253a');rect(x+5*s,y+28*s,26*s,12*s,h.coat);rect(x+12*s,y+28*s,11*s,3*s,h.trim)}}
+function drawPortrait(i,x,y,scale=1){
+ const w=36*scale,h=43*scale;
+ rect(x,y,w,h,'#11182c');
+ if(heroSheet.complete&&heroSheet.naturalWidth){
+   const sw=heroSheet.naturalWidth/5,sh=heroSheet.naturalHeight/3;
+   const col=[2,4,1,3,0][i];g.drawImage(heroSheet,col*sw,0,sw,sh,x,y,w,h);
+ }else{
+   const hero=heroes[i];rect(x+2*scale,y+2*scale,32*scale,39*scale,hero.coat);
+ }
+}
 function drawOverlay(title,subtitle,action){rect(0,0,W,H,'#080b19c9');panel(55,78,370,115);text(title,240,119,23,'#f2d17b','center');text(subtitle,240,145,8,'#d5d9e5','center');text(action,240,173,9,'#f2d17b','center')}
 function draw(){g.save();if(shake){g.translate(rand(-shake,shake),rand(-shake,shake));shake*=.8;if(shake<.25)shake=0}if(mode==='title')drawTitle();else if(mode==='select')drawSelect();else if(mode==='transformation'){city();drawHero();drawEnemies();drawBullets();drawBoss();drawParticles();rect(0,0,W,H,'#10132699');text('THE HUMAN MASK FALLS AWAY...',240,118,17,'#f4eaff','center');text('THE WHITE DRACOLICH AWAKENS',240,145,10,'#e5e9f6','center');}else if(mode==='ending'){city();drawHero();drawBoss();drawParticles();drawOverlay('LONDON STILL STANDS','The white dragon falls. For now, the city is ours.','PRESS ENTER TO PLAY AGAIN');}else if(mode==='gameover'){city();drawOverlay('GAME OVER','The Big Steam swallows another story.','PRESS ENTER TO TRY AGAIN');}else{city();drawEnemies();drawBullets();drawHero();drawBoss();drawParticles();if(mode==='paused')drawOverlay('PAUSED','The city waits.','PRESS P TO RESUME');}g.restore()}
 function tick(t){let dt=Math.min(40,t-last||16);last=t;if(mode==='play'||mode==='boss')update();else if(mode==='transformation'){cutscene++;if(cutscene>150){mode='boss';updateHud()}}draw();requestAnimationFrame(tick)}
