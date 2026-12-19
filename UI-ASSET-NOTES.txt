@@ -1,0 +1,2 @@
+The UI is now built from separate transparent RGBA pixel-art assets in ui/.
+The atlas was cropped into individual frame, panel, button, heart, compass, mana, dragon and autumn-leaf assets. Original alpha is retained; no colour keying or background removal was applied.
